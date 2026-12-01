@@ -4,7 +4,6 @@ application:
   upstreams:
     - location: /
       backend: http://curioflow:3000/
-
 services:
   # Postgres 16-alpine（上游 compose 依赖），digest 钉住
   db:
@@ -23,11 +22,11 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
-
   # Web 应用（Next.js，上游镜像 node:22-slim 基底，amd64）
   curioflow:
     # ghcr.io/zellux/curioflow-web:v1.2.0（amd64）
-    image: ghcr.1ms.run/zellux/curioflow-web:v1.2.0@sha256:23dc985e2072c8ee6b85def2758730f4221cf4797547b907b8ab73d276117961
+    # upstream: ghcr.io/zellux/curioflow-web:v1.2.0
+    image: ghcr.1ms.run/zellux/curioflow-web:v1.2.0
     depends_on:
       db:
         condition: service_healthy
@@ -58,11 +57,11 @@ services:
       retries: 5
       start_period: 5m
     mem_limit: 2g
-
   # 后台任务 worker：抓取、摘要、重试（与 app 同镜像，PORT 3001）
   worker:
     # 同 curioflow 服务镜像（见上注释）：curioflow-web v1.2.0 digest 钉住
-    image: ghcr.1ms.run/zellux/curioflow-web:v1.2.0@sha256:23dc985e2072c8ee6b85def2758730f4221cf4797547b907b8ab73d276117961
+    # upstream: ghcr.io/zellux/curioflow-web:v1.2.0
+    image: ghcr.1ms.run/zellux/curioflow-web:v1.2.0
     depends_on:
       curioflow:
         condition: service_healthy

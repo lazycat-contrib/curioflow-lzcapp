@@ -1,0 +1,22 @@
+params:
+  - id: secret_key
+    type: secret
+    name: "Secret Key"
+    description: "Encryption key for stored LLM API keys and other sensitive data (base64, 32 bytes). Keep the generated value."
+    default_value: $random(len=43)
+    optional: false
+  - id: background_concurrency
+    type: string
+    name: "Background Concurrency"
+    description: "Number of concurrent background tasks (1-32). Default 3 is fine for most setups."
+    default_value: "3"
+    optional: false
+
+locales:
+  zh:
+    secret_key:
+      name: "加密密钥"
+      description: "用于加密保存的 LLM API 密钥等敏感数据。保持自动生成的值即可，不要修改。"
+    background_concurrency:
+      name: "后台任务并发数"
+      description: "后台任务（抓取/摘要）同时进行的数量（1-32），默认 3 即可。"

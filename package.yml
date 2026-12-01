@@ -1,0 +1,36 @@
+package: community.lazycat.app.curioflow
+version: 1.2.0
+name: Curioflow
+description: "Self-hosted reading library: saved pages, RSS/Atom feeds, PDFs, annotations, summaries and LLM-grounded answers in one place."
+min_os_version: 1.5.0
+homepage: https://github.com/zellux/curioflow-web
+author: zellux
+license: MIT
+locales:
+  zh:
+    description: "自托管阅读库：保存网页、RSS/Atom 订阅、PDF、批注、摘要与基于自有 LLM 密钥的问答，集于一处。"
+    usage: |
+      Curioflow 是一个自托管阅读库：网页稍后读、RSS/Atom 订阅、PDF、Newsletter、批注、阅读进度、AI 摘要与基于已存内容的问答，集于一处。支持与 iOS 客户端同步、Chrome 扩展一键收藏、JSON/Markdown/OPML 导出。
+
+      **首次使用**
+      1. 打开应用，首次访问会出现创建所有者账号的页面（注册第一个账号后自动关闭注册）
+      2. 在设置中填入你自己的 LLM API 密钥以启用摘要与问答功能
+      3. 可选：安装 Chrome 扩展「Save to Curioflow」，服务器地址填应用域名即可
+
+      **说明**
+      - ⚠️ 上游官方镜像仅提供 amd64 架构，本应用只能在 x86_64 架构的懒猫微服上运行
+      - 数据（Postgres 数据库与文章存储）均在应用数据目录，升级前建议导出备份
+      - Newsletter 入站、密码重置邮件、Twitter 抓取等依赖外部云服务（SES/S3/SQS）的功能需自行配置上游环境变量后才能使用
+  en:
+    usage: |
+      Curioflow is a self-hosted reading library: saved pages, RSS/Atom feeds, PDFs, newsletters, annotations, reading progress, AI summaries and answers grounded in what you saved. Syncs with the iOS client, one-click saving via the Chrome extension, JSON/Markdown/OPML export.
+
+      **First use**
+      1. Open the app — the first visit shows the owner-account setup page (registration closes automatically after the first account)
+      2. Add your own LLM API key in settings to enable summaries and answers
+      3. Optional: install the "Save to Curioflow" Chrome extension and point it at your app domain
+
+      **Notes**
+      - ⚠️ Upstream images are amd64-only; this app requires an x86_64 LazyCat box
+      - Data (Postgres DB and article storage) lives in the app data directory; export a backup before upgrading
+      - Newsletter inbound, password-reset email and Twitter fetch depend on external cloud services (SES/S3/SQS) and need upstream environment variables configured to work

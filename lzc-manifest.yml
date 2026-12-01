@@ -1,0 +1,84 @@
+application:
+  subdomain: curioflow
+  public_path: [/]
+  upstreams:
+    - location: /
+      backend: http://curioflow:3000/
+
+services:
+  # Postgres 16-alpine（上游 compose 依赖），digest 钉住
+  db:
+    image: docker.1ms.run/library/postgres:16-alpine@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+    environment:
+      - TZ=Asia/Shanghai
+      - POSTGRES_DB=curioflow
+      - POSTGRES_USER=curioflow
+      # stable_secret 同一实例稳定派生；sha256 前 32 位 hex 保证连接串 URL 安全
+      - POSTGRES_PASSWORD={{ stable_secret "curioflow_pg" | sha256sum | trunc 32 }}
+    binds:
+      - /lzcapp/var/curioflow/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U curioflow -d curioflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # Web 应用（Next.js，上游镜像 node:22-slim 基底，amd64）
+  curioflow:
+    # ghcr.io/zellux/curioflow-web:v1.2.0（amd64）
+    image: ghcr.1ms.run/zellux/curioflow-web:v1.2.0@sha256:23dc985e2072c8ee6b85def2758730f4221cf4797547b907b8ab73d276117961
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - TZ=Asia/Shanghai
+      - NODE_ENV=production
+      - NODE_OPTIONS=--max-old-space-size=1536
+      - HOSTNAME=0.0.0.0
+      - PORT=3000
+      - NEXT_TELEMETRY_DISABLED=1
+      - DATABASE_URL=postgresql://curioflow:{{ stable_secret "curioflow_pg" | sha256sum | trunc 32 }}@db:5432/curioflow?schema=public
+      # 懒猫 ingress 即反向代理：对外 HTTPS，容器内 HTTP
+      - CURIOFLOW_APP_URL=https://{{ .S.AppDomain }}
+      - CURIOFLOW_SECRET_KEY={{ .U.secret_key }}
+      - CURIOFLOW_TRUST_PROXY_HEADERS=true
+      # Web 进程不带后台任务，任务由 worker 服务执行
+      - CURIOFLOW_RUN_BACKGROUND_WORKER=false
+      - CURIOFLOW_WORKER_URL=http://worker:3001
+      - CURIOFLOW_BACKGROUND_CONCURRENCY={{ .U.background_concurrency }}
+    # 上游的一次性 migrate 服务改为启动前幂等执行；db 健康后才会进入本服务
+    command: ["sh", "-c", "npx prisma migrate deploy --schema prisma/postgres/schema.prisma && exec ./scripts/docker-start.sh"]
+    binds:
+      - /lzcapp/var/curioflow/storage:/home/storage
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health/ready').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 5m
+    mem_limit: 2g
+
+  # 后台任务 worker：抓取、摘要、重试（与 app 同镜像，PORT 3001）
+  worker:
+    # 同 curioflow 服务镜像（见上注释）：curioflow-web v1.2.0 digest 钉住
+    image: ghcr.1ms.run/zellux/curioflow-web:v1.2.0@sha256:23dc985e2072c8ee6b85def2758730f4221cf4797547b907b8ab73d276117961
+    depends_on:
+      curioflow:
+        condition: service_healthy
+    environment:
+      - TZ=Asia/Shanghai
+      - NODE_ENV=production
+      - NODE_OPTIONS=--max-old-space-size=1536
+      - HOSTNAME=0.0.0.0
+      - PORT=3001
+      - NEXT_TELEMETRY_DISABLED=1
+      - DATABASE_URL=postgresql://curioflow:{{ stable_secret "curioflow_pg" | sha256sum | trunc 32 }}@db:5432/curioflow?schema=public
+      - CURIOFLOW_APP_URL=https://{{ .S.AppDomain }}
+      - CURIOFLOW_SECRET_KEY={{ .U.secret_key }}
+      - CURIOFLOW_TRUST_PROXY_HEADERS=true
+      - CURIOFLOW_RUN_BACKGROUND_WORKER=true
+      - CURIOFLOW_BACKGROUND_CONCURRENCY={{ .U.background_concurrency }}
+    binds:
+      - /lzcapp/var/curioflow/storage:/home/storage
+    mem_limit: 2g

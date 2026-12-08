@@ -25,8 +25,8 @@ services:
   # Web 应用（Next.js，上游镜像 node:22-slim 基底，amd64）
   curioflow:
     # ghcr.io/zellux/curioflow-web:v1.2.0（amd64）
-    # upstream: ghcr.io/zellux/curioflow-web:v1.2.0
-    image: ghcr.1ms.run/zellux/curioflow-web:v1.2.0
+    # upstream: ghcr.io/zellux/curioflow-web:v1.4.4
+    image: ghcr.1ms.run/zellux/curioflow-web:v1.4.4
     depends_on:
       db:
         condition: service_healthy
@@ -60,8 +60,8 @@ services:
   # 后台任务 worker：抓取、摘要、重试（与 app 同镜像，PORT 3001）
   worker:
     # 同 curioflow 服务镜像（见上注释）：curioflow-web v1.2.0 digest 钉住
-    # upstream: ghcr.io/zellux/curioflow-web:v1.2.0
-    image: ghcr.1ms.run/zellux/curioflow-web:v1.2.0
+    # upstream: ghcr.io/zellux/curioflow-web:v1.4.4
+    image: ghcr.1ms.run/zellux/curioflow-web:v1.4.4
     depends_on:
       curioflow:
         condition: service_healthy
